@@ -4,23 +4,38 @@ const cors = require("cors");
 const { Server } = require("socket.io");
 
 const app = express();
-app.use(cors());
+
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "https://whiteboard-ten-pied.vercel.app/",
+];
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+    methods: ["GET", "POST"],
+  }),
+);
 
 const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: {
-    origin: "*",
+    origin: allowedOrigins,
+    methods: ["GET", "POST"],
   },
 });
 
-// In-memory board state
 let boardState = [];
+
+app.get("/", (req, res) => {
+  res.send("Socket.IO backend is running");
+});
 
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
 
-  // Send existing state
   socket.emit("init", boardState);
 
   socket.on("draw", (data) => {
@@ -38,6 +53,8 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(5000, () => {
-  console.log("Server running on http://localhost:5000");
+const PORT = process.env.PORT || 5000;
+
+server.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
 });
